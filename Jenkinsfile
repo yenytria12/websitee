@@ -1,9 +1,7 @@
 pipeline {
   agent any
   environment {
-  // ubah 'youruser/simple-app' dengan nama kamu dan repo proyek kamu
     IMAGE_NAME = 'alkhanzaa/simple-app'
-  // ubah 'dockerhub-credentials' dengan credential yang sudah kamu buat 
     REGISTRY_CREDENTIALS = 'dockerhub-credentials'
   }
   stages {
@@ -25,8 +23,13 @@ pipeline {
     stage('Push Docker Image') {
       steps {
         withCredentials([usernamePassword(credentialsId: env.REGISTRY_CREDENTIALS, usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-          bat """docker login -u %USER% -p %PASS%"""
+          // login menggunakan password-stdin
+          bat """echo %PASS% | docker login -u %USER% --password-stdin"""
+          
+          // push image dengan nomor build
           bat """docker push ${env.IMAGE_NAME}:${env.BUILD_NUMBER}"""
+          
+          // tag sebagai latest
           bat """docker tag ${env.IMAGE_NAME}:${env.BUILD_NUMBER} ${env.IMAGE_NAME}:latest"""
           bat """docker push ${env.IMAGE_NAME}:latest"""
         }
